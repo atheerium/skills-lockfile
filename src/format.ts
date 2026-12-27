@@ -1,5 +1,6 @@
 import pc from 'picocolors';
 import type { Issue } from './lock.js';
+import type { DriftReport, DriftResult } from './drift.js';
 import type { SkillResult, SkillStatus, VerifyReport } from './verify.js';
 
 const STATUS_LABEL: Record<SkillStatus, string> = {
@@ -126,6 +127,114 @@ export function formatVerifyReport(report: VerifyReport): string {
     lines.push(pc.green(`ok: ${suffix} match ${report.lockfile}`));
   } else {
     lines.push(pc.red(`FAIL: ${counts(report.summary) || 'drift detected'}`));
+  }
+  return lines.join('\n');
+}
+
+const DRIFT_STATUS_LABEL: Record<string, string> = {
+  current: 'current',
+  outdated: 'outdated',
+  skipped: 'skipped',
+  error: 'error',
+};
+
+function paintDriftStatus(status: string): string {
+  const label = (DRIFT_STATUS_LABEL[status] ?? status).padEnd(9);
+  switch (status) {
+    case 'current':
+      return pc.green(label);
+    case 'outdated':
+      return pc.yellow(label);
+    case 'skipped':
+      return pc.dim(label);
+    default:
+      return pc.red(label);
+  }
+}
+
+function driftTable(results: DriftResult[]): string {
+  const headers = ['SKILL', 'SOURCE', 'PIN', 'LATEST'] as const;
+  const widths: number[] = [headers[0].length, headers[1].length, headers[2].length, headers[3].length];
+  const rows = results.map((result) => ({
+    status: result.status,
+    cells: [
+      result.name,
+      result.source ?? '-',
+      shortCommit(result.commit),
+      shortCommit(result.latestCommit),
+    ],
+  }));
+  for (const row of rows) {
+    row.cells.forEach((cell, index) => {
+      widths[index] = Math.max(widths[index] ?? 0, cell.length);
+    });
+  }
+  const formatRow = (cells: readonly string[]): string =>
+    cells
+      .map((cell, index) => (index === cells.length - 1 ? cell : cell.padEnd(widths[index] ?? cell.length)))
+      .join('  ');
+
+  const lines = [`${pc.dim('STATUS'.padEnd(9))}  ${pc.dim(formatRow(headers))}`];
+  for (const row of rows) {
+    lines.push(`${paintDriftStatus(row.status)}  ${formatRow(row.cells)}`);
+  }
+  return lines.join('\n');
+}
+
+export function formatDriftReport(report: DriftReport): string {
+  const lines: string[] = [];
+  lines.push(
+    `skills-lockfile drift: ${report.lockfile}, GitHub API ${report.api}${report.offline ? ' (offline, cache only)' : ''}`
+  );
+  lines.push('');
+
+  if (report.results.length === 0) {
+    lines.push(pc.dim('no skills found'));
+  } else {
+    lines.push(driftTable(report.results));
+  }
+
+  const details = report.results
+    .filter((result) => result.status !== 'current')
+    .map((result) => {
+      if (result.status === 'outdated') {
+        const cachedNote = result.cached ? ' (cached)' : '';
+        return [
+          `  ${paintDriftStatus('outdated').trim()} ${result.name}: upstream moved from ${shortCommit(result.commit)} to ${shortCommit(result.latestCommit)}${cachedNote}`,
+          result.compareUrl ? `    ${pc.dim(result.compareUrl)}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+      }
+      if (result.status === 'skipped') {
+        return `  ${paintDriftStatus('skipped').trim()} ${result.name}: ${result.reason ?? 'skipped'}`;
+      }
+      return `  ${paintDriftStatus('error').trim()} ${result.name}: ${result.error ?? 'unknown error'}`;
+    });
+  if (details.length > 0) {
+    lines.push('');
+    lines.push('Details:');
+    lines.push(...details);
+  }
+
+  const issueBlock = formatIssues(report.issues);
+  if (issueBlock) lines.push(issueBlock);
+
+  lines.push('');
+  if (report.exitCode === 0) {
+    lines.push(
+      pc.green(
+        `ok: no upstream drift detected (${report.summary.current} current, ${report.summary.skipped} skipped)`
+      )
+    );
+  } else if (report.exitCode === 1) {
+    lines.push(
+      pc.red(
+        `DRIFT: ${report.summary.outdated} skill${report.summary.outdated === 1 ? '' : 's'} changed upstream since the pinned commit; run \`npx skills update <name>\` to review and advance the pin`
+      )
+    );
+  } else {
+    lines.push(pc.red(`FAIL: ${report.summary.errors} check${report.summary.errors === 1 ? '' : 's'} failed`));
   }
   return lines.join('\n');
 }

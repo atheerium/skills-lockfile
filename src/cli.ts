@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Command } from 'commander';
-import { formatVerifyReport } from './format.js';
+import { detectDrift } from './drift.js';
+import { formatDriftReport, formatVerifyReport } from './format.js';
 import { computeSkillFolderHash } from './hash.js';
 import { verifySkills } from './verify.js';
 
@@ -49,6 +50,35 @@ program
       process.stdout.write(`${formatVerifyReport(report)}\n`);
     }
     process.exitCode = report.ok ? 0 : 1;
+  });
+
+program
+  .command('drift')
+  .description('Detect upstream drift: has a skill changed on GitHub since the commit pinned in skills-lock.json?')
+  .option('-d, --dir <dir>', 'project root containing skills-lock.json', process.cwd())
+  .option('--lock <path>', 'lockfile path (default <dir>/skills-lock.json)')
+  .option('--json', 'print a machine-readable JSON report')
+  .option('--offline', 'use only cached upstream results; never touch the network')
+  .option('--api-base <url>', 'GitHub API base URL (default https://api.github.com)')
+  .action(async (
+    options: { dir: string; lock?: string; json?: boolean; offline?: boolean; apiBase?: string },
+    command: Command
+  ) => {
+    const globals = command.optsWithGlobals<{ home?: string; cache?: string }>();
+    const report = await detectDrift({
+      dir: options.dir,
+      lockPath: options.lock,
+      offline: options.offline,
+      apiBase: options.apiBase,
+      home: globals.home,
+      cacheDir: globals.cache,
+    });
+    if (options.json) {
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else {
+      process.stdout.write(`${formatDriftReport(report)}\n`);
+    }
+    process.exitCode = report.exitCode;
   });
 
 program
