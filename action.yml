@@ -1,0 +1,19 @@
+name: skills-lockfile
+description: Verify installed agent skills against skills-lock.json (offline, read-only).
+inputs:
+  args:
+    description: Arguments passed to the skills-lockfile CLI (default "verify").
+    required: false
+    default: verify
+  version:
+    description: skills-lockfile version to run via npx.
+    required: false
+    default: 0.1.0
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SKILLS_LOCKFILE_VERSION: ${{ inputs.version }}
+        SKILLS_LOCKFILE_ARGS: ${{ inputs.args }}
+      run: npx --yes "skills-lockfile@${SKILLS_LOCKFILE_VERSION}" ${SKILLS_LOCKFILE_ARGS}

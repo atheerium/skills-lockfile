@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Command } from 'commander';
+import { renderWorkflow } from './ci.js';
 import { detectDrift } from './drift.js';
 import { formatDriftReport, formatVerifyReport } from './format.js';
 import { computeSkillFolderHash } from './hash.js';
@@ -79,6 +80,13 @@ program
       process.stdout.write(`${formatDriftReport(report)}\n`);
     }
     process.exitCode = report.exitCode;
+  });
+
+program
+  .command('ci')
+  .description('Print a ready GitHub Actions workflow that verifies skills-lock.json and checks upstream drift')
+  .action(() => {
+    process.stdout.write(renderWorkflow(pkg.version));
   });
 
 program
