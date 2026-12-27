@@ -161,6 +161,14 @@ one download.
   (`~/.agents/.skill-lock.json`, v3 stores GitHub tree SHAs, not content hashes) is
   not verified; no lockfile writing / restore; no `--skills-dir` auto-detection of
   legacy agent directories; `drift` has no cache TTL (online always refreshes,
-  `--offline` always uses cache). Real GitHub API calls were not exercised by the
-  test suite; a manual end-to-end run against a real upstream lockfile is the next
-  validation step.
+  `--offline` always uses cache).
+
+  Manual end-to-end validation (2026-12-27, scratch dirs under
+  `$JCODE_SCRATCH_DIR/e2e`, real `HOME`/XDG overridden, no user agent dirs touched):
+  upstream `npx skills@1.12.2 add anthropics/skills --skill frontend-design -y`
+  produced a real `skills-lock.json` (v2, `commit` 719bc4d7..., `computedHash`
+  83485963...); our `verify` reported `ok` with the exact same hash; appending a line
+  to the installed `SKILL.md` made `verify` exit 1 (`modified`); and `drift` against
+  the real GitHub API reported `outdated` (upstream path moved to 41bbe19d...), then
+  the same result from cache with `--offline`. The automated test suite itself still
+  makes no real network calls.

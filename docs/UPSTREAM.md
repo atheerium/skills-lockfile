@@ -164,3 +164,52 @@ only `.git` and `node_modules`) is legacy and not used by this package.
 - Upstream drift ("has anything landed in this skill's path since our pinned
   commit?") is only reported by `skills check` as part of a larger update flow. A
   focused, cache-backed `drift` command fits scheduled CI.
+
+## Manual end-to-end interop check (2026-12-27)
+
+Run in a throwaway directory (`$JCODE_SCRATCH_DIR/e2e/project`) with `HOME`,
+`XDG_CONFIG_HOME`, `XDG_STATE_HOME`, and `XDG_CACHE_HOME` pointed at temp dirs, and
+`DISABLE_TELEMETRY=1` / `DO_NOT_TRACK=1`. No real agent config directory was touched.
+
+1. Upstream install:
+
+   ```sh
+   npx --yes skills@1.12.2 add anthropics/skills --skill frontend-design -y
+   ```
+
+   It cloned the repo, found 20 skills, installed 1 into `.agents/skills/frontend-design`
+   (copied), linked it into agent dirs inside the temp home, and wrote:
+
+   ```json
+   {
+     "skills": {
+       "frontend-design": {
+         "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+         "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+         "skillPath": "skills/frontend-design/SKILL.md",
+         "source": "anthropics/skills",
+         "sourceType": "github"
+       }
+     },
+     "version": 2
+   }
+   ```
+
+   Note the entry has no `sourceUrl` and no `ref`; `sourceType` is present and
+   `computedHash` carries no `computedHashScope` (whole folder hash). The installed
+   folder held `SKILL.md` and `LICENSE.txt`.
+
+2. `skills-lockfile verify --dir <project>` -> `ok` (exit 0). Our computed hash equals
+   the upstream `computedHash` exactly.
+
+3. Appending one line to `.agents/skills/frontend-design/SKILL.md` -> `verify` reports
+   `modified` (expected 83485963700b, got 25e76944bda4) and exits 1.
+
+4. `skills-lockfile drift --home <temp-home>` -> real GitHub API call (unauthenticated)
+   reported `outdated`: the latest commit touching `skills/frontend-design` is
+   `41bbe19d1a1a7eaab5e7bb9050a417e5c6cffc8f`, ahead of the pinned `719bc4d7...`.
+   A second run with `--offline` returned the same `outdated` result from the cache
+   under `<temp-home>/.cache/skills-lockfile/drift/` with `cached: true`.
+
+This confirms the hash algorithm, lockfile field usage, and drift path handling
+match the shipped upstream CLI.
