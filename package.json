@@ -1,0 +1,40 @@
+{
+  "name": "skills-lockfile",
+  "version": "0.1.0",
+  "description": "Your agent skills, pinned and verifiable. Verify installed skills against skills-lock.json and detect upstream drift in CI.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "skills-lockfile": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "agent",
+    "skills",
+    "lockfile",
+    "verify",
+    "ci",
+    "supply-chain"
+  ],
+  "dependencies": {
+    "commander": "^15.1.0",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^7.1.2"
+  }
+}

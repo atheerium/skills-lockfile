@@ -96,7 +96,7 @@ Documented in upstream README ("Lock File Content Hash") and implemented in
 `src/skills/hash.ts`:
 
 1. Collect every file in the skill folder, skipping `metadata.json` (file) and
-   `.git`, `__pycache__`, `.pypackages__` (directories). Symlinks are followed only
+   `.git`, `__pycache__`, `__pypackages__` (directories). Symlinks are followed only
    when their real target stays inside the allowed root and outside any `.git`
    directory; broken, cyclic, and escaping symlinks are skipped.
 2. Normalize each file's path relative to the skill folder with `/` separators.
