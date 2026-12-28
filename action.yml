@@ -8,7 +8,7 @@ inputs:
   version:
     description: skills-lockfile version to run via npx.
     required: false
-    default: 0.1.0
+    default: 0.1.2
 runs:
   using: composite
   steps:

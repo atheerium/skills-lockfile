@@ -1,6 +1,6 @@
 {
   "name": "skills-lockfile",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Your agent skills, pinned and verifiable. Verify installed skills against skills-lock.json and detect upstream drift in CI.",
   "license": "MIT",
   "type": "module",
@@ -41,7 +41,7 @@
     "type": "git",
     "url": "git+https://github.com/atheerium/skills-lockfile.git"
   },
-  "homepage": "https://github.com/atheerium/skills-lockfile#readme",
+  "homepage": "https://atheerium.com",
   "bugs": {
     "url": "https://github.com/atheerium/skills-lockfile/issues"
   }

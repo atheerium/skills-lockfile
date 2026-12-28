@@ -1,5 +1,7 @@
 # skills-lockfile
 
+Part of the [Atheerium](https://atheerium.com) toolkit.
+
 **Your agent skills, pinned and verifiable.**
 
 [`skills`](https://github.com/vercel-labs/skills) (vercel-labs) is how agent skills get
